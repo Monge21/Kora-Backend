@@ -9,6 +9,7 @@ import transactionRoutes from './routes/transactions.js';
 import goalRoutes from './routes/goals.js';
 import tipRoutes from './routes/tips.js';
 import { shopifyApi, ApiVersion } from '@shopify/shopify-api';
+import { nodeAdapter } from '@shopify/shopify-api/dist/esm/runtime/adapters/node.js';
 
 dotenv.config();
 
@@ -21,6 +22,7 @@ const Shopify = shopifyApi({
   apiVersion: ApiVersion.October25,
   isEmbeddedApp: false,
   sessionStorage: new MongoSessionStorage(),
+  adapter: nodeAdapter,
 });
 
 // ====== Express ======
