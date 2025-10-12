@@ -5,14 +5,14 @@ const mongoose = require('mongoose');
 const dotenv = require('dotenv');
 const cookieParser = require('cookie-parser');
 
-// Rutas de tu app
 const authRoutes = require('./routes/auth');
 const transactionRoutes = require('./routes/transactions');
 const goalRoutes = require('./routes/goals');
 const tipRoutes = require('./routes/tips');
 
-const { shopifyApi, LATEST_API_VERSION } = require('@shopify/shopify-api');
+const { shopifyApi, LATEST_API_VERSION, Session } = require('@shopify/shopify-api');
 dotenv.config();
+
 const app = express();
 
 app.use(cors());
@@ -20,16 +20,15 @@ app.use(express.json());
 app.use(cookieParser());
 
 // ====== Configuración Shopify ======
-const shopify = shopifyApi({
+const Shopify = shopifyApi({
   apiKey: process.env.SHOPIFY_API_KEY,
   apiSecretKey: process.env.SHOPIFY_API_SECRET,
-  scopes: ['read_products', 'write_products'],
+  scopes: process.env.SCOPES.split(','),
   hostName: process.env.SHOPIFY_APP_URL.replace(/https?:\/\//, ''),
   apiVersion: LATEST_API_VERSION,
   isEmbeddedApp: false,
-  sessionStorage: new (require('@shopify/shopify-api/dist/auth/session').MemorySessionStorage)(),
+  sessionStorage: new Session.MemorySessionStorage(), // <- CORRECTO
 });
-
 
 // ====== Rutas de OAuth Shopify ======
 app.get('/shopify', async (req, res) => {
@@ -39,7 +38,7 @@ app.get('/shopify', async (req, res) => {
       res,
       req.query.shop,
       '/shopify/callback',
-      false
+      false // online tokens
     );
     return res.redirect(authRoute);
   } catch (error) {
@@ -62,7 +61,7 @@ app.get('/shopify/callback', async (req, res) => {
 // ====== Ruta protegida de ejemplo ======
 app.get('/api/shopify/products', async (req, res) => {
   try {
-    const session = await Shopify.Utils.loadCurrentSession(req, res);
+    const session = await Shopify.Utils.loadCurrentSession(req, res, false); // false para online token
     const client = new Shopify.Clients.Rest(session.shop, session.accessToken);
     const products = await client.get({ path: 'products' });
     res.json(products.body.products);
@@ -86,3 +85,4 @@ app.use('/api/tips', tipRoutes);
 // ====== Iniciar servidor ======
 const PORT = process.env.PORT || 5000;
 app.listen(PORT, () => console.log(`Server running on port ${PORT}`));
+
