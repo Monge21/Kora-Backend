@@ -9,6 +9,7 @@ import authRoutes from './routes/auth.js';
 import transactionRoutes from './routes/transactions.js';
 import goalRoutes from './routes/goals.js';
 import tipRoutes from './routes/tips.js';
+import '@shopify/shopify-api/adapters/node';
 import { shopifyApi, ApiVersion } from '@shopify/shopify-api';
 
 dotenv.config();
