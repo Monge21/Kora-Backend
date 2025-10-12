@@ -28,8 +28,9 @@ const Shopify = shopifyApi({
   hostName: process.env.SHOPIFY_APP_URL.replace(/https?:\/\//, ''),
   apiVersion: LATEST_API_VERSION,
   isEmbeddedApp: false,
-  sessionStorage: new Session.MemorySessionStorage(), // <- CORRECTO
+  sessionStorage: new MemorySessionStorage(), // <--- CORRECTO
 });
+
 
 // ====== Rutas de OAuth Shopify ======
 app.get('/shopify', async (req, res) => {
