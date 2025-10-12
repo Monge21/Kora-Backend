@@ -35,26 +35,33 @@ app.use(cookieParser());
 app.get('/shopify', async (req, res) => {
   try {
     const authRoute = await Shopify.auth.begin({
-      req,
-      res,
       shop: req.query.shop,
       callbackPath: '/shopify/callback',
       isOnline: false,
+      rawRequest: req,
+      rawResponse: res,
     });
-    res.redirect(authRoute);
+    return res.redirect(authRoute);
   } catch (err) {
-    console.error('Error en begin auth:', err);
+    console.error('❌ Error en begin auth:', err);
     res.status(500).send(err.message);
   }
 });
 
+
 app.get('/shopify/callback', async (req, res) => {
   try {
-    const session = await Shopify.auth.validateCallback(req, res, req.query);
-    console.log('Shopify session:', session);
-    res.send('App instalada correctamente en Shopify!');
+    const callbackResponse = await Shopify.auth.callback({
+      rawRequest: req,
+      rawResponse: res,
+    });
+
+    const session = callbackResponse.session;
+    console.log('✅ Shopify session creada:', session);
+
+    res.send('✅ App instalada correctamente en Shopify!');
   } catch (err) {
-    console.error('Error en callback:', err);
+    console.error('❌ Error en callback:', err);
     res.status(500).send(err.message);
   }
 });
@@ -62,20 +69,28 @@ app.get('/shopify/callback', async (req, res) => {
 // ====== Ruta protegida de ejemplo ======
 app.get('/api/shopify/products', async (req, res) => {
   try {
-    const session = await Shopify.auth.loadCurrentSession(req, res);
+    const session = await Shopify.auth.loadCurrentSession({
+      rawRequest: req,
+      rawResponse: res,
+      isOnline: false,
+    });
+
     if (!session) {
       return res.status(401).json({ error: 'No hay sesión activa' });
     }
 
-    const client = new Shopify.clients.Rest(session.shop, session.accessToken);
-    const products = await client.get({ path: 'products' });
+    const client = new Shopify.clients.Rest({
+      session,
+    });
 
+    const products = await client.get({ path: 'products' });
     res.json(products.body.products);
   } catch (err) {
-    console.error('Error al obtener productos:', err);
+    console.error('❌ Error al obtener productos:', err);
     res.status(500).json({ error: err.message });
   }
 });
+
 
 // ====== Conexión a MongoDB ======
 mongoose.connect(process.env.MONGO_URI, {
