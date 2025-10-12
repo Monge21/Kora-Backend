@@ -21,8 +21,7 @@ const Shopify = shopifyApi({
   hostName: process.env.SHOPIFY_APP_URL.replace(/https?:\/\//, ''),
   apiVersion: ApiVersion.October25,
   isEmbeddedApp: false,
-  sessionStorage: new MongoSessionStorage(), // tu almacenamiento personalizado
-  // No es necesario el adapter, se detecta automáticamente en Node
+  sessionStorage: new MongoSessionStorage(),
 });
 
 // ====== Express ======
@@ -94,4 +93,6 @@ app.use('/api/tips', tipRoutes);
 // ====== Servidor ======
 const PORT = process.env.PORT || 5000;
 app.listen(PORT, () => console.log(`Server running on port ${PORT}`));
+
+
 
