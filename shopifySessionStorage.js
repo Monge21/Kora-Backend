@@ -1,4 +1,4 @@
-const mongoose = require('mongoose');
+import mongoose from 'mongoose';
 
 const ShopifySessionSchema = new mongoose.Schema({
   id: { type: String, required: true, unique: true },
@@ -13,7 +13,7 @@ const ShopifySessionSchema = new mongoose.Schema({
 
 const ShopifySession = mongoose.model('ShopifySession', ShopifySessionSchema);
 
-class MongoSessionStorage {
+export default class MongoSessionStorage {
   async storeSession(session) {
     await ShopifySession.findOneAndUpdate(
       { id: session.id },
@@ -32,4 +32,3 @@ class MongoSessionStorage {
   }
 }
 
-module.exports = MongoSessionStorage;
