@@ -1,9 +1,10 @@
-const express = require('express');
+import express from 'express';
 const router = express.Router();
 
 // TODO: conectar con modelo Goal
 router.get('/', (req, res) => {
-    res.json({msg: "Lista de metas (demo)"});
+  res.json({ msg: "Lista de metas (demo)" });
 });
 
-module.exports = router;
+export default router; // <- cambio clave para ESM
+
