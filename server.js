@@ -1,27 +1,88 @@
-
+// serve.js
 const express = require('express');
 const cors = require('cors');
 const mongoose = require('mongoose');
 const dotenv = require('dotenv');
+const cookieParser = require('cookie-parser');
+
+// Rutas de tu app
 const authRoutes = require('./routes/auth');
 const transactionRoutes = require('./routes/transactions');
 const goalRoutes = require('./routes/goals');
 const tipRoutes = require('./routes/tips');
 
+const { Shopify, ApiVersion } = require('@shopify/shopify-api');
+
 dotenv.config();
 const app = express();
+
 app.use(cors());
 app.use(express.json());
+app.use(cookieParser());
 
-mongoose.connect(process.env.MONGO_URI, { useNewUrlParser:true, useUnifiedTopology:true })
-    .then(()=>console.log('MongoDB connected'))
-    .catch(err=>console.log(err));
+// ====== Configuración Shopify ======
+Shopify.Context.initialize({
+  API_KEY: process.env.SHOPIFY_API_KEY,
+  API_SECRET_KEY: process.env.SHOPIFY_API_SECRET,
+  SCOPES: ['read_products', 'write_products'], // Ajusta según tu app
+  HOST_NAME: process.env.HOST.replace(/^https?:\/\//, ""), // Ej: tudominio.com
+  API_VERSION: ApiVersion.April23,
+  IS_EMBEDDED_APP: false,
+  SESSION_STORAGE: new Shopify.Session.MemorySessionStorage(),
+});
 
-// Routes
+// ====== Rutas de OAuth Shopify ======
+app.get('/shopify', async (req, res) => {
+  try {
+    const authRoute = await Shopify.Auth.beginAuth(
+      req,
+      res,
+      req.query.shop,
+      '/shopify/callback',
+      false
+    );
+    return res.redirect(authRoute);
+  } catch (error) {
+    console.error(error);
+    res.status(500).send(error.message);
+  }
+});
+
+app.get('/shopify/callback', async (req, res) => {
+  try {
+    const session = await Shopify.Auth.validateAuthCallback(req, res, req.query);
+    console.log('Shopify session', session);
+    res.send('App instalada correctamente en Shopify!');
+  } catch (error) {
+    console.error(error);
+    res.status(500).send(error.message);
+  }
+});
+
+// ====== Ruta protegida de ejemplo ======
+app.get('/api/shopify/products', async (req, res) => {
+  try {
+    const session = await Shopify.Utils.loadCurrentSession(req, res);
+    const client = new Shopify.Clients.Rest(session.shop, session.accessToken);
+    const products = await client.get({ path: 'products' });
+    res.json(products.body.products);
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// ====== Conexión a MongoDB ======
+mongoose.connect(process.env.MONGO_URI, { useNewUrlParser: true, useUnifiedTopology: true })
+  .then(() => console.log('MongoDB connected'))
+  .catch(err => console.log(err));
+
+// ====== Tus rutas existentes ======
 app.use('/api/auth', authRoutes);
 app.use('/api/transactions', transactionRoutes);
 app.use('/api/goals', goalRoutes);
 app.use('/api/tips', tipRoutes);
 
+// ====== Iniciar servidor ======
 const PORT = process.env.PORT || 5000;
-app.listen(PORT, ()=>console.log(`Server running on port ${PORT}`));
+app.listen(PORT, () => console.log(`Server running on port ${PORT}`));
