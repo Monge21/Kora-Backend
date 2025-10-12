@@ -10,7 +10,8 @@ const transactionRoutes = require('./routes/transactions');
 const goalRoutes = require('./routes/goals');
 const tipRoutes = require('./routes/tips');
 
-const { shopifyApi, LATEST_API_VERSION, Session } = require('@shopify/shopify-api');
+const { shopifyApi, LATEST_API_VERSION, MemorySessionStorage } = require('@shopify/shopify-api');
+
 dotenv.config();
 
 const app = express();
