@@ -13,7 +13,7 @@ import { shopifyApi, ApiVersion } from '@shopify/shopify-api';
 
 dotenv.config();
 
-// ====== Inicializar Shopify ======
+// ====== Inicializar Shopify (versión moderna, NO adaptadores) ======
 const Shopify = shopifyApi({
   apiKey: process.env.SHOPIFY_API_KEY,
   apiSecretKey: process.env.SHOPIFY_API_SECRET,
@@ -21,7 +21,7 @@ const Shopify = shopifyApi({
   hostName: process.env.SHOPIFY_APP_URL.replace(/https?:\/\//, ''),
   apiVersion: ApiVersion.October25,
   isEmbeddedApp: false,
-  sessionStorage: new MongoSessionStorage(),
+  sessionStorage: new MongoSessionStorage(), // tu almacenamiento personalizado en MongoDB
 });
 
 // ====== Express ======
@@ -93,6 +93,7 @@ app.use('/api/tips', tipRoutes);
 // ====== Servidor ======
 const PORT = process.env.PORT || 5000;
 app.listen(PORT, () => console.log(`Server running on port ${PORT}`));
+
 
 
 
