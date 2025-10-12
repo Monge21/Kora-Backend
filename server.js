@@ -1,3 +1,4 @@
+// server.js
 import express from 'express';
 import cors from 'cors';
 import mongoose from 'mongoose';
@@ -9,7 +10,6 @@ import transactionRoutes from './routes/transactions.js';
 import goalRoutes from './routes/goals.js';
 import tipRoutes from './routes/tips.js';
 import { shopifyApi, ApiVersion } from '@shopify/shopify-api';
-import { nodeAdapter } from '@shopify/shopify-api/dist/esm/runtime/adapters/node.js';
 
 dotenv.config();
 
@@ -21,8 +21,8 @@ const Shopify = shopifyApi({
   hostName: process.env.SHOPIFY_APP_URL.replace(/https?:\/\//, ''),
   apiVersion: ApiVersion.October25,
   isEmbeddedApp: false,
-  sessionStorage: new MongoSessionStorage(),
-  adapter: nodeAdapter,
+  sessionStorage: new MongoSessionStorage(), // tu almacenamiento personalizado
+  // No es necesario el adapter, se detecta automáticamente en Node
 });
 
 // ====== Express ======
@@ -39,11 +39,11 @@ app.get('/shopify', async (req, res) => {
       res,
       shop: req.query.shop,
       callbackPath: '/shopify/callback',
-      isOnline: false
+      isOnline: false,
     });
     res.redirect(authRoute);
   } catch (err) {
-    console.error(err);
+    console.error('Error en begin auth:', err);
     res.status(500).send(err.message);
   }
 });
@@ -51,10 +51,10 @@ app.get('/shopify', async (req, res) => {
 app.get('/shopify/callback', async (req, res) => {
   try {
     const session = await Shopify.auth.validateCallback(req, res, req.query);
-    console.log('Shopify session', session);
+    console.log('Shopify session:', session);
     res.send('App instalada correctamente en Shopify!');
   } catch (err) {
-    console.error(err);
+    console.error('Error en callback:', err);
     res.status(500).send(err.message);
   }
 });
@@ -63,11 +63,16 @@ app.get('/shopify/callback', async (req, res) => {
 app.get('/api/shopify/products', async (req, res) => {
   try {
     const session = await Shopify.auth.loadCurrentSession(req, res);
+    if (!session) {
+      return res.status(401).json({ error: 'No hay sesión activa' });
+    }
+
     const client = new Shopify.clients.Rest(session.shop, session.accessToken);
     const products = await client.get({ path: 'products' });
+
     res.json(products.body.products);
   } catch (err) {
-    console.error(err);
+    console.error('Error al obtener productos:', err);
     res.status(500).json({ error: err.message });
   }
 });
@@ -77,8 +82,8 @@ mongoose.connect(process.env.MONGO_URI, {
   useNewUrlParser: true,
   useUnifiedTopology: true,
 })
-.then(() => console.log('MongoDB connected'))
-.catch(err => console.log(err));
+  .then(() => console.log('MongoDB connected'))
+  .catch(err => console.log('MongoDB connection error:', err));
 
 // ====== Rutas existentes ======
 app.use('/api/auth', authRoutes);
@@ -89,3 +94,4 @@ app.use('/api/tips', tipRoutes);
 // ====== Servidor ======
 const PORT = process.env.PORT || 5000;
 app.listen(PORT, () => console.log(`Server running on port ${PORT}`));
+
