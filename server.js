@@ -10,7 +10,7 @@ const transactionRoutes = require('./routes/transactions');
 const goalRoutes = require('./routes/goals');
 const tipRoutes = require('./routes/tips');
 
-const { shopifyApi, LATEST_API_VERSION } = require('@shopify/shopify-api');
+const { shopifyApi, ApiVersion } = require('@shopify/shopify-api');
 const MongoSessionStorage = require('./shopifySessionStorage');
 
 dotenv.config();
@@ -31,7 +31,7 @@ const Shopify = shopifyApi({
   apiSecretKey: process.env.SHOPIFY_API_SECRET,
   scopes: process.env.SCOPES.split(','),
   hostName: process.env.SHOPIFY_APP_URL.replace(/https?:\/\//, ''),
-  apiVersion: LATEST_API_VERSION,
+  apiVersion: ApiVersion.October25,
   isEmbeddedApp: false,
   sessionStorage: new MongoSessionStorage(), // <- almacenamiento persistente
 });
