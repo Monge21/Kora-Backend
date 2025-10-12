@@ -1,4 +1,3 @@
-// shopifySessionStorage.js
 const mongoose = require('mongoose');
 
 const ShopifySessionSchema = new mongoose.Schema({
