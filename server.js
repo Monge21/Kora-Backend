@@ -12,6 +12,7 @@ const tipRoutes = require('./routes/tips');
 
 const { shopifyApi, ApiVersion } = require('@shopify/shopify-api');
 const MongoSessionStorage = require('./shopifySessionStorage');
+const { nodeFetch, NodeRuntime } = require('@shopify/shopify-api/dist/cjs/runtime/node');
 
 dotenv.config();
 const app = express();
@@ -34,6 +35,7 @@ const Shopify = shopifyApi({
   apiVersion: ApiVersion.October25,
   isEmbeddedApp: false,
   sessionStorage: new MongoSessionStorage(), // <- almacenamiento persistente
+  runtime: new NodeRuntime({ fetch: nodeFetch }) 
 });
 
 // ====== Rutas OAuth Shopify ======
