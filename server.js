@@ -9,23 +9,22 @@ import transactionRoutes from './routes/transactions.js';
 import goalRoutes from './routes/goals.js';
 import tipRoutes from './routes/tips.js';
 import { shopifyApi, ApiVersion } from '@shopify/shopify-api';
-import { nodeAdapter } from '@shopify/shopify-api/dist/esm/runtime/adapters/node.js';
 
 dotenv.config();
 
+// ====== Inicializar Shopify ======
 const Shopify = shopifyApi({
   apiKey: process.env.SHOPIFY_API_KEY,
   apiSecretKey: process.env.SHOPIFY_API_SECRET,
   scopes: process.env.SCOPES.split(','),
   hostName: process.env.SHOPIFY_APP_URL.replace(/https?:\/\//, ''),
-  apiVersion: ApiVersion.October25, // 2025-10
+  apiVersion: ApiVersion.October25,
   isEmbeddedApp: false,
-  sessionStorage: new nodeAdapter.MongoSessionStorage(),
+  sessionStorage: new MongoSessionStorage(),
 });
 
+// ====== Express ======
 const app = express();
-
-// Middlewares
 app.use(cors());
 app.use(express.json());
 app.use(cookieParser());
@@ -33,13 +32,13 @@ app.use(cookieParser());
 // ====== Shopify OAuth ======
 app.get('/shopify', async (req, res) => {
   try {
-    const authRoute = await Shopify.Auth.beginAuth(
+    const authRoute = await Shopify.auth.begin({
       req,
       res,
-      req.query.shop,
-      '/shopify/callback',
-      false
-    );
+      shop: req.query.shop,
+      callbackPath: '/shopify/callback',
+      isOnline: false
+    });
     res.redirect(authRoute);
   } catch (err) {
     console.error(err);
@@ -49,7 +48,7 @@ app.get('/shopify', async (req, res) => {
 
 app.get('/shopify/callback', async (req, res) => {
   try {
-    const session = await Shopify.Auth.validateAuthCallback(req, res, req.query);
+    const session = await Shopify.auth.validateCallback(req, res, req.query);
     console.log('Shopify session', session);
     res.send('App instalada correctamente en Shopify!');
   } catch (err) {
@@ -61,8 +60,8 @@ app.get('/shopify/callback', async (req, res) => {
 // ====== Ruta protegida de ejemplo ======
 app.get('/api/shopify/products', async (req, res) => {
   try {
-    const session = await Shopify.Utils.loadCurrentSession(req, res);
-    const client = new Shopify.Clients.Rest(session.shop, session.accessToken);
+    const session = await Shopify.auth.loadCurrentSession(req, res);
+    const client = new Shopify.clients.Rest(session.shop, session.accessToken);
     const products = await client.get({ path: 'products' });
     res.json(products.body.products);
   } catch (err) {
@@ -76,8 +75,8 @@ mongoose.connect(process.env.MONGO_URI, {
   useNewUrlParser: true,
   useUnifiedTopology: true,
 })
-  .then(() => console.log('MongoDB connected'))
-  .catch(err => console.log(err));
+.then(() => console.log('MongoDB connected'))
+.catch(err => console.log(err));
 
 // ====== Rutas existentes ======
 app.use('/api/auth', authRoutes);
@@ -88,5 +87,3 @@ app.use('/api/tips', tipRoutes);
 // ====== Servidor ======
 const PORT = process.env.PORT || 5000;
 app.listen(PORT, () => console.log(`Server running on port ${PORT}`));
-
-
