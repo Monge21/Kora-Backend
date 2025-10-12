@@ -11,8 +11,7 @@ const transactionRoutes = require('./routes/transactions');
 const goalRoutes = require('./routes/goals');
 const tipRoutes = require('./routes/tips');
 
-const { Shopify, ApiVersion } = require('@shopify/shopify-api');
-
+const { shopifyApi, LATEST_API_VERSION } = require('@shopify/shopify-api');
 dotenv.config();
 const app = express();
 
@@ -21,15 +20,16 @@ app.use(express.json());
 app.use(cookieParser());
 
 // ====== Configuración Shopify ======
-Shopify.Context.initialize({
-  API_KEY: process.env.SHOPIFY_API_KEY,
-  API_SECRET_KEY: process.env.SHOPIFY_API_SECRET,
-  SCOPES: ['read_products', 'write_products'], // Ajusta según tu app
-  HOST_NAME: process.env.HOST.replace(/^https?:\/\//, ""), // Ej: tudominio.com
-  API_VERSION: ApiVersion.April23,
-  IS_EMBEDDED_APP: false,
-  SESSION_STORAGE: new Shopify.Session.MemorySessionStorage(),
+const shopify = shopifyApi({
+  apiKey: process.env.SHOPIFY_API_KEY,
+  apiSecretKey: process.env.SHOPIFY_API_SECRET,
+  scopes: ['read_products', 'write_products'],
+  hostName: process.env.SHOPIFY_APP_URL.replace(/https?:\/\//, ''),
+  apiVersion: LATEST_API_VERSION,
+  isEmbeddedApp: false,
+  sessionStorage: new (require('@shopify/shopify-api/dist/auth/session').MemorySessionStorage)(),
 });
+
 
 // ====== Rutas de OAuth Shopify ======
 app.get('/shopify', async (req, res) => {
